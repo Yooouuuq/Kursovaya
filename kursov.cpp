@@ -1,11 +1,10 @@
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <ctime>
 #include <fstream>
 #include <iostream>
 #include <string>
-#ifdef _WIN32
-#include <windows.h>
-#endif
-
 
 // Начальная емкость массива карт: выбрано значение 2,
 // чтобы при записи третьего пациента сработало расширение памяти.
@@ -55,6 +54,11 @@ public:
     // Перевод пациента в стационар или выписка домой
     void setInHospital(bool status) {
         inHospital_ = status;
+    }
+
+    // Изменение диагноза пациента
+    void setDiagnosis(std::string diagnosis) {
+        diagnosis_ = diagnosis;
     }
 
     // Печать одной строки реестра по текущей карте
@@ -224,6 +228,19 @@ public:
         std::cout << "Карта с таким ID не найдена.\n";
     }
 
+    // Команда 5: изменить диагноз пациента по ID
+    void changeDiagnosis(int id, std::string newDiagnosis) {
+        for (int i = 0; i < count_; i++) {
+            if (list_[i].getId() == id) {
+                list_[i].setDiagnosis(newDiagnosis);
+                saveToFile();
+                std::cout << "Диагноз пациента обновлен.\n";
+                return;
+            }
+        }
+        std::cout << "Карта с таким ID не найдена.\n";
+    }
+
     // Проверка, есть ли карта с указанным ID в массиве
     bool existsById(int id) const {
         for (int i = 0; i < count_; i++) {
@@ -234,7 +251,7 @@ public:
         return false;
     }
 
-    // Команда 5: удалить карту и сдвинуть хвост массива влево на 1 позицию
+    // Команда 6: удалить карту и сдвинуть хвост массива влево на 1 позицию
     void removePatient(int id) {
         for (int i = 0; i < count_; i++) {
             if (list_[i].getId() == id) {
@@ -357,10 +374,10 @@ void printBanner() {
               << "==========================================================\n";
 }
 
-// Команда 6: вывод краткой памятки для оператора
+// Команда 7: вывод краткой памятки для оператора
 void printHelp() {
     std::cout << "\n--- Справка по работе с программой ---\n"
-              << "1. Для выбора действия введите цифру от 0 до 6 и нажмите Enter.\n"
+              << "1. Для выбора действия введите цифру от 0 до 7 и нажмите Enter.\n"
               << "2. Возраст пациента вводится целым числом от 0 до 120.\n"
               << "3. Дата приема вводится в формате ДД.ММ.ГГГГ и не может быть в будущем.\n"
               << "4. Удаление карты требует повторного подтверждения (1 - да, 0 - отмена).\n"
@@ -374,7 +391,6 @@ int main() {
 #endif
     printBanner();
 
-
     Clinic clinic("patients.txt");
     clinic.loadFromFile();
 
@@ -385,8 +401,9 @@ int main() {
                   << "2. Добавить нового пациента\n"
                   << "3. Найти пациента по ФИО\n"
                   << "4. Изменить статус (больница / дом)\n"
-                  << "5. Удалить карту по ID\n"
-                  << "6. Справка (помощь)\n"
+                  << "5. Изменить диагноз по ID\n"
+                  << "6. Удалить карту по ID\n"
+                  << "7. Справка (помощь)\n"
                   << "0. Сохранить и выйти\n"
                   << "Выберите пункт: ";
 
@@ -427,6 +444,16 @@ int main() {
             }
             clinic.changeStatus(id, status == 1);
         } else if (choice == 5) {
+            std::cout << "Введите ID карты: ";
+            int id = readInt();
+            if (!clinic.existsById(id)) {
+                std::cout << "Карта с таким ID не найдена.\n";
+            } else {
+                std::cout << "Введите новый диагноз: ";
+                std::string newDiagnosis = readText();
+                clinic.changeDiagnosis(id, newDiagnosis);
+            }
+        } else if (choice == 6) {
             std::cout << "Введите ID карты для удаления: ";
             int id = readInt();
             if (!clinic.existsById(id)) {
@@ -440,13 +467,13 @@ int main() {
                     std::cout << "Удаление отменено.\n";
                 }
             }
-        } else if (choice == 6) {
+        } else if (choice == 7) {
             printHelp();
         } else if (choice == 0) {
             clinic.saveToFile();
             std::cout << "Данные сохранены в patients.txt. Выход.\n";
         } else {
-            std::cout << "Нет такого пункта меню. Введите число от 0 до 6.\n";
+            std::cout << "Нет такого пункта меню. Введите число от 0 до 7.\n";
         }
     }
 
